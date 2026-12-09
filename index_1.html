@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive-thru por dentro</title>
+<style>
+  :root{--fundo:#e8eef3;--tinta:#18222d;--suave:#5a6876;--placa:#d62839;--faixa:#f4c430;--borda:#c9d4de;--branco:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.5 "Avenir Next","Trebuchet MS",system-ui,sans-serif}
+  main{max-width:1220px;margin:0 auto;padding:24px 18px 48px}
+  h1{margin:0;font-size:2rem;line-height:1.15}
+  .sub{color:var(--suave);margin:.3rem 0 1rem;max-width:70ch}
+  button,select{font:inherit;padding:7px 14px;border-radius:8px;border:2px solid var(--tinta);background:var(--branco);color:var(--tinta)}
+  button{cursor:pointer}
+  button:hover:not(:disabled){background:var(--faixa)}
+  button:disabled{opacity:.45;cursor:default}
+  button:focus-visible,select:focus-visible{outline:3px solid var(--placa);outline-offset:2px}
+  .bt{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
+  .bt small{font:.75rem ui-monospace,Menlo,Consolas,monospace;color:var(--suave)}
+  button.on{background:var(--tinta);color:var(--branco)}
+  .controles{display:flex;flex-wrap:wrap;gap:10px 18px;margin-bottom:14px;align-items:center}
+  .grupo{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+  .layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+  .relogio{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px}
+  .relogio b{font-size:1.5rem}
+  .cena{width:100%;height:auto;display:block;border-radius:14px;background:#5d6975}
+  .rot{font:600 13px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#26323f;stroke-width:4px;stroke-linejoin:round}
+  .cena3d{width:100%;aspect-ratio:1.6/1;border-radius:14px;overflow:hidden;background:#bfe0f2;touch-action:none;cursor:grab}
+  .cena3d canvas{display:block;width:100%!important;height:100%!important}
+  .aviso{padding:24px;color:var(--suave)}
+  .dica{font-size:.82rem;color:var(--suave);margin:6px 0 0}
+  .cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}
+  .cartao{background:var(--branco);border:1px solid var(--borda);border-radius:8px;padding:8px 12px}
+  .cartao span{color:var(--suave);font-size:.85rem}
+  .cartao b{display:block;font-size:1.45rem;line-height:1.2}
+  .mem{background:var(--branco);border:1px solid var(--borda);border-radius:8px;padding:10px 12px}
+  .vetor{display:flex;gap:6px;margin-top:6px}
+  .cel{flex:1;text-align:center;border:2px dashed var(--borda);border-radius:6px;padding:2px 0;color:#9aa7b4;font-weight:700}
+  .cel small{display:block;font-weight:400;font-size:.75rem}
+  .cel.usada{border:2px solid var(--tinta);color:var(--tinta);background:#fff6d6}
+  .pilha{font-size:.9rem;color:var(--suave);margin-top:8px}
+  .codigo{position:relative;background:#14202b;color:#d8e2ec;border-radius:12px;padding:10px 0;max-height:560px;overflow:auto;font:13px/1.65 ui-monospace,Menlo,Consolas,monospace}
+  .fn{padding:6px 0;border-bottom:1px solid #26384a}
+  .fn:last-child{border:0}
+  .l{white-space:pre;padding:0 14px;border-left:4px solid transparent}
+  .l.ativa{background:#33506b;border-left-color:var(--faixa);color:#fff}
+  .cap{margin-top:10px;background:#fff6d6;border:1px solid #e6cf7a;border-radius:8px;padding:8px 12px;min-height:3.2em}
+  .nota{font-size:.82rem;color:var(--suave);margin-top:8px}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}.codigo{max-height:420px}}
+  /* ===== Paleta: vermelho, laranja e branco (a do título) ===== */
+  :root{--vermelho:#d62839;--vinho:#a31621;--laranja:#ee5a2a;--ambar:#f4a62a;--creme:#fff3ea}
+  body{background:linear-gradient(180deg,#fff 0%,#fff3ea 55%,#ffe2d0 100%) fixed;color:#2b1412}
+  .topo{position:relative;overflow:hidden;background:linear-gradient(110deg,#d62839 0%,#ee5a2a 55%,#f4a62a 100%);color:#fff;border-radius:18px;padding:20px 24px 28px;margin-bottom:16px;box-shadow:0 8px 22px rgba(214,40,57,.28)}
+  .topo h1{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+  .topo .sub{color:#fff3e0;margin:.5rem 0 0}
+  .topo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:repeating-linear-gradient(90deg,#fff 0 22px,#d62839 22px 44px)}
+  .controles{background:#fff;border:1px solid #f3cdbd;border-radius:14px;padding:12px 16px;box-shadow:0 4px 14px rgba(163,22,33,.10)}
+  button{font-weight:600;transition:transform .08s,filter .15s}
+  button:hover:not(:disabled){transform:translateY(-1px)}
+  button.rv{background:#d62839;border-color:#a31621;color:#fff}
+  button.rv:hover:not(:disabled){background:#bd1f30}
+  button.lr{background:#ee5a2a;border-color:#c2410c;color:#fff}
+  button.lr:hover:not(:disabled){background:#d94c1d}
+  button.bv{background:#fff;border-color:#d62839;color:#a31621}
+  button.bv:hover:not(:disabled){background:#ffe6e8}
+  button.bv.on,button.bv.on:hover:not(:disabled){background:#d62839;color:#fff}
+  button.bl{background:#fff;border-color:#ee5a2a;color:#b83a12}
+  button.bl:hover:not(:disabled){background:#fff0e6}
+  button.bl.on,button.bl.on:hover:not(:disabled){background:#ee5a2a;color:#fff}
+  button:focus-visible,select:focus-visible{outline:3px solid #f4a62a}
+  select{background:#fff;border-color:#ee5a2a;color:#2b1412}
+  .rotulo{display:inline-flex;gap:8px;align-items:center;font-size:.9rem;color:#7a4a40}
+  .bt small{color:#9a6a5e}
+  .cena3d{border:4px solid #fff;box-shadow:0 8px 22px rgba(163,22,33,.20)}
+  .relogio{background:linear-gradient(90deg,#7a1420,#d62839);color:#fff;border-radius:10px;padding:6px 14px;margin-bottom:8px}
+  .relogio b{color:#fff}
+  .cartao{border:0;border-top:5px solid var(--c,#d62839);box-shadow:0 3px 10px rgba(163,22,33,.10)}
+  .cartao span{color:#8a5a50}
+  .cartao b{color:var(--c,#2b1412)}
+  .mem{border:0;border-left:6px solid #d62839;box-shadow:0 3px 10px rgba(163,22,33,.10)}
+  .cel{background:#fff7f1;border-color:#f0cbbb}
+  .cel.usada{border:2px solid #d62839;background:#ffe3d6;color:#7a1420;font-size:1.05rem}
+  .titulo{font-weight:700;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase;color:#a31621;margin:0 0 6px}
+  .titulo.ln{margin-top:12px}
+  .pilha{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:30px;margin:0 0 10px}
+  .chip{display:inline-block;padding:2px 11px;border-radius:999px;font:600 .8rem ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1.5px solid #ee5a2a;color:#a31621}
+  .chip.ativo{background:#d62839;border-color:#d62839;color:#fff;box-shadow:0 0 0 3px rgba(214,40,57,.25)}
+  .seta{color:#ee5a2a;font-weight:700}
+  /* bloco de código: vinho escuro, texto branco-quente, sintaxe em tons de vermelho e laranja */
+  .codigo{background:linear-gradient(180deg,#34121a,#240c11);color:#ffe9dd;border:1px solid #5a1c26;box-shadow:0 8px 22px rgba(60,10,20,.35)}
+  .fn{border-bottom-color:#5a1c26}
+  .arq{padding:5px 14px;color:#ffd9c7;font:600 12px ui-monospace,Menlo,Consolas,monospace;background:#4a1822;border-bottom:1px solid #6b2230}
+  .arq::before{content:"●";color:#ee5a2a;margin-right:8px}
+  .l{color:#ffe9dd}
+  .t-k{color:#ff7a6b}.t-s{color:#ffb98a}.t-p{color:#ff9f68}.t-n{color:#ffd3b0}.t-f{color:#fff;font-weight:700}
+  .l.fp{background:rgba(214,40,57,.20);border-left-color:#d62839}
+  .l.fa{background:rgba(255,255,255,.08);border-left-color:#ee5a2a}
+  .l.chamada{background:rgba(214,40,57,.60);border-left-color:#ff4d5e;color:#fff}
+  .l.ativa{background:#ee5a2a;border-left-color:#fff;color:#fff;font-weight:600}
+  .l.chamada span,.l.ativa span{color:#fff}
+  .cap{background:#fff1e6;border:0;border-left:6px solid #d62839;color:#3b1a14;box-shadow:0 3px 10px rgba(163,22,33,.10)}
+  .cap code{background:#ffe0cf;border-radius:4px;padding:0 4px}
+  .log{margin-top:0;background:#2b0b10;border:1px solid #5a1c26;color:#ffd9c7;border-radius:10px;padding:8px 12px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:190px;overflow:auto;white-space:pre-wrap;box-shadow:inset 0 2px 8px rgba(0,0,0,.4)}
+  .log .cmd{color:#ff9f68}
+  .nota{color:#8a5a50}
+  .nota b.cvm{color:#d62839}.nota b.clr{color:#ee5a2a}
+</style>
+</head>
+<body>
+<main>
+  <header class="topo">
+    <h1>Drive-thru por dentro</h1>
+    <p class="sub">O C da simulação (<code>fila.c</code> e <code>simulacao.c</code>) roda aqui no navegador, compilado para WebAssembly. Clique em um botão e acompanhe, linha por linha no bloco de código, o que o C executa.</p>
+  </header>
+
+  <div class="controles">
+    <div class="grupo"><span class="bt"><button id="b1" class="bv on" title="Reinicia a simulação com 1 janela">1 janela</button><small>sim_iniciar(1)</small></span><span class="bt"><button id="b2" class="bv" title="Reinicia a simulação com 2 janelas">2 janelas</button><small>sim_iniciar(2)</small></span></div>
+    <div class="grupo"><span class="bt"><button id="chegou" class="lr" title="Chega um carro: sim_chegada chama fila_enfileirar">Chegou um carro</button><small>sim_chegada(c)</small></span><span class="bt"><button id="avancar" class="rv" title="Um instante de tempo: terminar, começar e passar o tempo">Avançar o tempo</button><small>sim_passo(t)</small></span><span class="bt"><button id="desenf" class="bv" title="Tira o primeiro carro da fila; os outros avançam">Desenfileirar</button><small>fila_desenfileirar()</small></span></div>
+    <label class="rotulo">Tempo de atendimento
+      <select id="dur"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+    </label>
+    <div class="grupo"><button id="mAuto" class="bl on">Automático</button><button id="mMan" class="bl">Linha a linha</button><button id="prox" class="lr">Próxima linha ▸</button>
+      <label class="rotulo">Velocidade
+        <select id="vel"><option value="700">lenta</option><option value="320" selected>normal</option><option value="110">rápida</option></select>
+      </label>
+    </div>
+    <span class="bt"><button id="reiniciar" class="bv" title="Esvazia a fila e as janelas e zera as métricas (mesmo número de janelas)">Reiniciar</button><small>sim_iniciar()</small></span>
+  </div>
+
+  <div class="layout" style="margin-top:16px">
+    <div>
+      <div class="relogio"><span>Instante de tempo</span><b id="t">0</b></div>
+      <div id="cena3d" class="cena3d"></div>
+      <p class="dica">Arraste para girar a vista e use a roda do mouse (ou o gesto de pinça) para aproximar.</p>
+      <div class="cartoes">
+        <div class="cartao" style="--c:#d62839"><span>Atendidos</span><b id="cAten">0</b></div>
+        <div class="cartao" style="--c:#ee5a2a"><span>soma_espera</span><b id="cSoma">0</b></div>
+        <div class="cartao" style="--c:#8f1d2c"><span>Espera média</span><b id="cMedia">–</b></div>
+      </div>
+      <div class="mem">
+        <b>Memória da fila</b> (<code>quantidade</code> = <b id="q">0</b>)
+        <div id="vetor" class="vetor"></div>
+      </div>
+    </div>
+    <div>
+      <p class="titulo">Chamadas em andamento</p>
+      <div id="pilha" class="pilha"></div>
+      <div id="codigo" class="codigo" aria-label="Código C da simulação"></div>
+      <div id="cap" class="cap"></div>
+      <p class="titulo ln">Saída dos <code>printf</code> do C</p>
+      <div id="log" class="log" aria-live="polite"></div>
+      <p class="nota">Este é o código C real, compilado para WebAssembly. A linha em <b class="clr">laranja</b> é a que o C está executando agora; em <b class="cvm">vermelho</b> estão as linhas que fizeram uma chamada e esperam a função voltar. A fila e as janelas (<code>static</code> dentro do C) a página acompanha pelo que o C devolve e imprime.</p>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const MAX = 4;
+const CORES = ["#e63946","#2a9df4","#f4c430","#2ec4b6","#ff7f11","#7b5ea7","#3bb273","#e9ecef"];
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const ARQS = ["simulacao.c", "fila.c"];
+const NOMES = ["sim_iniciar", "sim_chegada", "sim_passo", "sim_atendidos", "sim_soma_espera", "fila_iniciar", "fila_enfileirar", "fila_desenfileirar", "fila_vazia", "fila_cheia", "fila_tamanho"];
+const FUNCS = {"sim_iniciar": {"arq": "simulacao.c", "ini": 10, "fim": 19}, "sim_chegada": {"arq": "simulacao.c", "ini": 21, "fim": 25}, "sim_passo": {"arq": "simulacao.c", "ini": 27, "fim": 54}, "sim_atendidos": {"arq": "simulacao.c", "ini": 56, "fim": 57}, "sim_soma_espera": {"arq": "simulacao.c", "ini": 58, "fim": 59}, "fila_iniciar": {"arq": "fila.c", "ini": 7, "fim": 9}, "fila_enfileirar": {"arq": "fila.c", "ini": 15, "fim": 22}, "fila_desenfileirar": {"arq": "fila.c", "ini": 24, "fim": 31}, "fila_vazia": {"arq": "fila.c", "ini": 11, "fim": 11}, "fila_cheia": {"arq": "fila.c", "ini": 12, "fim": 12}, "fila_tamanho": {"arq": "fila.c", "ini": 13, "fim": 13}};
+const FONTES = {"simulacao.c": "#include <stdio.h>\n#include \"simulacao.h\"\n#include \"fila.h\"\n#include \"janela.h\"\n\nstatic Janela janelas[2];\nstatic int num_janelas = 1;\nstatic int soma_espera = 0;\nstatic int atendidos = 0;\n\nvoid sim_iniciar(int n) {\n    num_janelas = n;\n    soma_espera = 0;\n    atendidos = 0;\n    fila_iniciar();\n    for (int j = 0; j < 2; j++) {\n        janelas[j].ocupada = 0;\n        janelas[j].tempo_restante = 0;\n    }\n}\n\nvoid sim_chegada(Carro c) {\n    if (!fila_enfileirar(c)) {\n        printf(\"  fila cheia: o carro %d foi embora\\n\", c.id);\n    }\n}\n\nvoid sim_passo(int t) {\n    for (int j = 0; j < num_janelas; j++) {\n        if (janelas[j].ocupada && janelas[j].tempo_restante == 0) {\n            janelas[j].ocupada = 0;\n            printf(\"  t=%d: Janela %d terminou o carro %d\\n\", t, j + 1, janelas[j].carro.id);\n        }\n    }\n\n    for (int j = 0; j < num_janelas; j++) {\n        if (!janelas[j].ocupada && !fila_vazia()) {\n            Carro c = fila_desenfileirar();\n            c.hora_inicio = t;\n            int espera = t - c.hora_chegada;\n            janelas[j].ocupada = 1;\n            janelas[j].carro = c;\n            janelas[j].tempo_restante = c.tempo_atendimento;\n            soma_espera += espera;\n            atendidos++;\n            printf(\"  t=%d: Janela %d comecou o carro %d (espera %d)\\n\", t, j + 1, c.id, espera);\n        }\n    }\n\n    for (int j = 0; j < num_janelas; j++) {\n        if (janelas[j].ocupada) {\n            janelas[j].tempo_restante--;\n        }\n    }\n}\n\nint sim_atendidos(void)\n{ return atendidos; }\nint sim_soma_espera(void)\n{ return soma_espera; }", "fila.c": "#include \"fila.h\"\n\n#define MAX 4\n\nstatic Carro dados[MAX];\nstatic int quantidade = 0;\n\nvoid fila_iniciar(void) {\n    quantidade = 0;\n}\n\nint fila_vazia(void)   { return quantidade == 0; }\nint fila_cheia(void)   { return quantidade == MAX; }\nint fila_tamanho(void) { return quantidade; }\n\nint fila_enfileirar(Carro c) {\n    if (fila_cheia()) {\n        return 0;\n    }\n    dados[quantidade] = c;\n    quantidade++;\n    return 1;\n}\n\nCarro fila_desenfileirar(void) {\n    Carro c = dados[0];\n    for (int i = 1; i < quantidade; i++) {\n        dados[i - 1] = dados[i];\n    }\n    quantidade--;\n    return c;\n}"};
+const WASM_B64 = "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AAkIc2ltLndhc20BigMaAAxmaWxhX2luaWNpYXIBCmZpbGFfdmF6aWECCmZpbGFfY2hlaWEDDGZpbGFfdGFtYW5obwQPZmlsYV9lbmZpbGVpcmFyBRJmaWxhX2Rlc2VuZmlsZWlyYXIGC3NpbV9pbmljaWFyBwtzaW1fY2hlZ2FkYQgJc2ltX3Bhc3NvCQ1zaW1fYXRlbmRpZG9zCg9zaW1fc29tYV9lc3BlcmELGWVtc2NyaXB0ZW5fcmV0dXJuX2FkZHJlc3MMGF9fY3lnX3Byb2ZpbGVfZnVuY19lbnRlcg0XX19jeWdfcHJvZmlsZV9mdW5jX2V4aXQODHJhc3Ryb19saW5oYQ8GcHJpbnRmEA5hcGlfbG9nX2xpbXBhchELYXBpX2xvZ19wdHISC2FwaV9sb2dfbGVuEw1hcGlfZXZfbGltcGFyFAphcGlfZXZfcHRyFQhhcGlfZXZfbhYLYXBpX2luaWNpYXIXCWFwaV9wYXNzbxgLYXBpX2NoZWdhZGEZEWFwaV9kZXNlbmZpbGVpcmFyBxIBAA9fX3N0YWNrX3BvaW50ZXIJEQIABy5yb2RhdGEBBS5kYXRhADgJcHJvZHVjZXJzAQxwcm9jZXNzZWQtYnkBDFVidW50dSBjbGFuZxExOC4xLjMgKDF1YnVudHUxKQAsD3RhcmdldF9mZWF0dXJlcwIrD211dGFibGUtZ2xvYmFscysIc2lnbi1leHQ=";
+
+/* Vista 3D (Three.js): drive-thru tradicional com cardápio, fila, pista que se divide em duas e duas janelas de retirada.
+   Eixo x = sentido da pista; z = largura. Cada carro percorre uma lista de pontos [x, z]. */
+const TEM3D = typeof THREE !== "undefined";
+const VEL = matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 14;
+const FILA_X = k => -9 - 6 * k;
+const ENTRADA_X = -33, JX = 1, JZ = [-3.2, 3.2];
+let cena3, cam, rend, cones, rotulos = [], ult = 0, larg = 0;
+const orbita = { az: 0, el: 0.95, d: 46, alvo: [-9, 0, -1] };
+
+function texto(x, s, px, cor, cx, cy) {
+  x.fillStyle = cor; x.font = `700 ${px}px system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(s, cx, cy);
+}
+function bloco(w, h, d, cor, x, y, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: cor }));
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; cena3.add(m); return m;
+}
+function plano(w, d, cor, x, y, z) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ color: cor }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; cena3.add(m); return m;
+}
+function placa(w, h, x, y, z, ry, desenho) {
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = Math.round(512 * h / w);
+  desenho(cv.getContext("2d"), cv.width, cv.height);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
+  m.position.set(x, y, z); m.rotation.y = ry; cena3.add(m); return m;
+}
+function arvore(x, z) {
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 1.6, 8), new THREE.MeshLambertMaterial({ color: 0x6b4a2f }));
+  t.position.set(x, 0.8, z); t.castShadow = true;
+  const f = new THREE.Mesh(new THREE.ConeGeometry(1.7, 4, 10), new THREE.MeshLambertMaterial({ color: 0x3f8f4f }));
+  f.position.set(x, 3.4, z); f.castShadow = true;
+  cena3.add(t); cena3.add(f);
+}
+
+function montar3D() {
+  const caixa = $("cena3d");
+  if (!TEM3D) { caixa.innerHTML = '<p class="aviso">Não foi possível carregar o Three.js. Conecte-se à internet e recarregue a página.</p>'; return; }
+  rend = new THREE.WebGLRenderer({ antialias: true });
+  rend.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  rend.shadowMap.enabled = true;
+  rend.shadowMap.type = THREE.PCFSoftShadowMap;
+  caixa.appendChild(rend.domElement);
+  cena3 = new THREE.Scene();
+  cena3.background = new THREE.Color(0xbfe0f2);
+  cena3.fog = new THREE.Fog(0xbfe0f2, 110, 220);
+  cam = new THREE.PerspectiveCamera(42, 1.6, 0.5, 400);
+  cena3.add(new THREE.HemisphereLight(0xcfe8ff, 0x6b7a60, 0.85));
+  const sol = new THREE.DirectionalLight(0xfff1d6, 0.9);
+  sol.position.set(-20, 45, 28); sol.castShadow = true;
+  sol.shadow.mapSize.set(1024, 1024);
+  Object.assign(sol.shadow.camera, { left: -60, right: 60, top: 45, bottom: -45, near: 1, far: 140 });
+  sol.shadow.camera.updateProjectionMatrix();
+  cena3.add(sol);
+
+  plano(400, 260, 0x5fa04e, 0, -0.03, 0);            // grama
+  plano(130, 31, 0x3d4550, -5, 0, -3.5);             // asfalto
+  for (let x = -48; x < -6; x += 3.2) bloco(1.6, 0.02, 0.14, 0xf4c430, x, 0.02, 0).castShadow = false;   // faixa da fila
+  for (let x = -12; x < 30; x += 3) bloco(0.15, 0.02, 4.4, 0xe8edf2, x, 0.02, 9.8).castShadow = false;   // vagas
+
+  bloco(12, 0.25, 3, 0x9aa5b1, 3, 0.12, 0);          // canteiro entre as duas pistas
+  bloco(4, 3, 2.4, 0xd62839, JX, 1.75, 0);           // guichê de retirada
+  bloco(5, 0.3, 3.6, 0xf4c430, JX, 3.4, 0);          // telhado do guichê
+  JZ.forEach(z => {
+    const s = Math.sign(z);
+    bloco(1.9, 1.2, 0.08, 0xf4c430, JX, 1.9, s * 1.22);
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.0), new THREE.MeshPhongMaterial({ color: 0x7fb8e6, transparent: true, opacity: 0.75 }));
+    v.position.set(JX, 1.9, s * 1.27); v.rotation.y = s > 0 ? 0 : Math.PI; cena3.add(v);
+  });
+
+  bloco(24, 5.2, 9, 0xe9e2d4, 8, 2.6, -18);          // restaurante
+  bloco(24.8, 0.7, 9.8, 0xd62839, 8, 5.5, -18);
+  placa(10, 1.6, 8, 4.1, -13.45, 0, (x, w, h) => { x.fillStyle = "#d62839"; x.fillRect(0, 0, w, h); texto(x, "Drive-thru", 96, "#fff", w / 2, h / 2); });
+  [-1, 5, 11, 17].forEach(px => placa(3, 1.8, px, 2, -13.47, 0, (x, w, h) => { x.fillStyle = "#3a566e"; x.fillRect(0, 0, w, h); }));
+
+  bloco(0.25, 1.6, 0.25, 0x555e68, -16.5, 0.8, 3.4);  // cardápio
+  bloco(3.2, 2.2, 0.2, 0x1f2933, -16.5, 2.5, 3.4);
+  placa(2.9, 1.9, -16.5, 2.5, 3.28, Math.PI, (x, w, h) => {
+    x.fillStyle = "#2b3a48"; x.fillRect(0, 0, w, h);
+    texto(x, "CARDÁPIO", 64, "#f4c430", w / 2, h * 0.25); texto(x, "Faça seu pedido", 44, "#fff", w / 2, h * 0.55); texto(x, "e siga a fila", 44, "#fff", w / 2, h * 0.75);
+  });
+
+  [[-45, -14], [-38, -15], [-28, -16], [-50, 12], [-30, 15], [20, 15], [30, -14], [36, 12], [-58, -6], [44, -8]].forEach(a => arvore(a[0], a[1]));
+
+  cones = new THREE.Group();                         // cones fecham a pista da Janela 2 quando só há 1 janela
+  [2.2, 3.4, 4.6].forEach(z => {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 12), new THREE.MeshLambertMaterial({ color: 0xff7a1a }));
+    c.position.set(-3.8, 0.45, z); c.castShadow = true; cones.add(c);
+  });
+  cena3.add(cones);
+
+  for (let i = 0; i < 2; i++) {                      // letreiros das janelas
+    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
+    const tex = new THREE.CanvasTexture(cv);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(7.2, 1.8, 1); sp.position.set(JX, 5.8, JZ[i]); cena3.add(sp);
+    rotulos.push({ cv, tex, ult: "" });
+  }
+
+  decorar3D();
+  let arr = null; const tela = rend.domElement;      // girar e aproximar com o mouse
+  tela.addEventListener("pointerdown", e => { arr = [e.clientX, e.clientY]; tela.setPointerCapture(e.pointerId); });
+  tela.addEventListener("pointermove", e => {
+    if (!arr) return;
+    orbita.az -= (e.clientX - arr[0]) * 0.005;
+    orbita.el = Math.max(0.25, Math.min(1.45, orbita.el + (e.clientY - arr[1]) * 0.005));
+    arr = [e.clientX, e.clientY];
+  });
+  const soltar = () => { arr = null; };
+  tela.addEventListener("pointerup", soltar); tela.addEventListener("pointercancel", soltar);
+  tela.addEventListener("wheel", e => { e.preventDefault(); orbita.d = Math.max(18, Math.min(90, orbita.d * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+}
+
+function pintarRotulo(r, txt, pct, cor) {
+  const k = txt + pct; if (r.ult === k) return; r.ult = k;
+  const x = r.cv.getContext("2d");
+  x.clearRect(0, 0, 512, 128);
+  x.fillStyle = "rgba(24,34,45,.9)"; x.fillRect(0, 0, 512, 128);
+  x.fillStyle = cor; x.fillRect(0, 0, 512, 10);
+  texto(x, txt, 38, "#fff", 256, 56);
+  x.fillStyle = "#3a4856"; x.fillRect(36, 92, 440, 12);
+  x.fillStyle = "#f4c430"; x.fillRect(36, 92, 440 * pct, 12);
+  r.tex.needsUpdate = true;
+}
+
+function esf(r, cor, x, y, z, sy = 1) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshLambertMaterial({ color: cor }));
+  m.position.set(x, y, z); m.scale.y = sy; m.castShadow = true; cena3.add(m); return m;
+}
+function cil(rt, rb, h, cor, x, y, z) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 10), new THREE.MeshLambertMaterial({ color: cor }));
+  m.position.set(x, y, z); m.castShadow = true; cena3.add(m); return m;
+}
+
+/* Carro com 3 modelos (sedan, SUV, hatch): carroceria, vidros, teto, retrovisores, faróis, lanternas e rodas com aro */
+function modeloCarro(cor, tipo) {
+  const g = new THREE.Group();
+  const [L, hB, W, lC, hC, xC] = [[4.4, 0.8, 1.9, 2.4, 0.7, -0.3], [4.5, 1.0, 2.0, 3.1, 0.8, -0.5], [3.9, 0.8, 1.85, 2.5, 0.75, -0.4]][tipo];
+  const mat = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {}));
+  const peca = (w, h, d, m, x, y, z) => { const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); p.position.set(x, y, z); p.castShadow = true; g.add(p); return p; };
+  peca(L, hB, W, mat(cor), 0, 0.35 + hB / 2, 0);
+  peca(L + 0.05, 0.22, W + 0.05, mat(0x1b2128), 0, 0.46, 0);
+  peca(lC, hC, W - 0.2, new THREE.MeshPhongMaterial({ color: 0x2b4257, shininess: 90 }), xC, 0.35 + hB + hC / 2, 0);
+  peca(lC - 0.15, 0.08, W - 0.15, mat(cor), xC, 0.35 + hB + hC + 0.04, 0);
+  [1, -1].forEach(s => peca(0.25, 0.15, 0.2, mat(cor), xC + lC / 2 - 0.2, 0.35 + hB + 0.2, s * (W / 2 + 0.1)));
+  const farol = mat(0xfff6c2, { emissive: 0xfff0a0 }), lant = mat(0xb02418, { emissive: 0x2a0808 });
+  [0.6, -0.6].forEach(z => { peca(0.1, 0.22, 0.4, farol, L / 2, 0.8, z); peca(0.1, 0.22, 0.4, lant, -L / 2, 0.8, z); });
+  peca(0.08, 0.2, 0.9, mat(0x11161b), L / 2, 0.6, 0);
+  g.userData.freio = lant; g.userData.rodas = []; g.userData.tetoY = 0.35 + hB + hC + 0.1; g.userData.xC = xC;
+  const pneu = new THREE.CylinderGeometry(0.38, 0.38, 0.3, 16), aro = new THREE.CylinderGeometry(0.22, 0.22, 0.32, 10);
+  [[L * 0.32, 1], [L * 0.32, -1], [-L * 0.32, 1], [-L * 0.32, -1]].forEach(a => {
+    const eixo = new THREE.Group(); eixo.position.set(a[0], 0.38, a[1] * (W / 2 - 0.05));
+    [[pneu, mat(0x14181d)], [aro, mat(0xcfd6dc)]].forEach(b => { const m = new THREE.Mesh(b[0], b[1]); m.rotation.x = Math.PI / 2; m.castShadow = true; eixo.add(m); });
+    g.add(eixo); g.userData.rodas.push(eixo);
+  });
+  return g;
+}
+
+function criarCarro(c) {
+  const g = modeloCarro(CORES[(c.id - 1) % CORES.length], (c.id - 1) % 3);
+  const cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
+  const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 128, 128); texto(x, String(c.id), 96, "#18222d", 64, 68);
+  const num = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
+  num.rotation.x = -Math.PI / 2; num.position.set(g.userData.xC, g.userData.tetoY, 0); g.add(num);
+  g.position.set(c.x, 0, c.z); g.rotation.y = c.h;
+  return g;
+}
+
+/* Detalhes do cenário: céu, colinas, nuvens, calçadas, meio-fio listrado, restaurante, guichê, placas, postes e carros estacionados */
+function decorar3D() {
+  const cv = document.createElement("canvas"); cv.width = 2; cv.height = 256;
+  const cx = cv.getContext("2d"), gr = cx.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, "#4d9de0"); gr.addColorStop(0.65, "#bfe0f2"); gr.addColorStop(1, "#f1f8fc");
+  cx.fillStyle = gr; cx.fillRect(0, 0, 2, 256);
+  cena3.background = new THREE.CanvasTexture(cv);
+  [[-80, -30, -110, 45, 0x4f8f48], [10, -34, -125, 52, 0x5f9f52], [90, -28, -105, 42, 0x467f43]].forEach(a => esf(a[3], a[4], a[0], a[1], a[2]));
+  [[-40, 48, -70], [25, 54, -80], [70, 44, -60]].forEach(a => {
+    const n = new THREE.Group();
+    [[0, 0], [5, 1], [-5, 0.5]].forEach(b => { const m = new THREE.Mesh(new THREE.SphereGeometry(5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(b[0], b[1], 0); m.scale.y = 0.55; n.add(m); });
+    n.position.set(a[0], a[1], a[2]); cena3.add(n);
+  });
+
+  bloco(130, 0.08, 2.2, 0xc7ccd2, -5, 0.04, 13.1); bloco(26, 0.08, 2, 0xc7ccd2, 8, 0.04, -12.5);
+  bloco(0.4, 0.02, 3.6, 0xffffff, -6.2, 0.02, 0).castShadow = false;
+  for (let i = 0; i < 12; i++) [-1.65, 1.65].forEach(z => bloco(1, 0.28, 0.3, i % 2 ? 0xd62839 : 0xffffff, -2.5 + i, 0.14, z));
+
+  bloco(24.1, 1.1, 9.1, 0xb5443a, 8, 0.55, -18);
+  for (let i = 0; i < 12; i++) bloco(2, 0.15, 1.5, i % 2 ? 0xd62839 : 0xfff5e0, -2 + 2 * i, 3.0, -12.8);
+  placa(1.8, 2.6, 8, 1.3, -13.47, 0, (x, w, h) => { x.fillStyle = "#6fb1de"; x.fillRect(0, 0, w, h); x.strokeStyle = "#fff"; x.lineWidth = 14; x.strokeRect(0, 0, w, h); x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.stroke(); });
+  [2, 8, 14].forEach(px => bloco(2.2, 0.8, 1.6, 0x9aa5b1, px, 6.2, -18));
+  for (let px = -2; px <= 20; px += 2.4) if (Math.abs(px - 8) > 1.8) esf(0.8, 0x3d8b4a, px, 0.7, -13.0, 0.8);
+
+  JZ.forEach(z => {
+    const s = Math.sign(z);
+    bloco(1.9, 0.1, 0.5, 0xdfe4e9, JX, 1.25, s * 1.45);
+    for (let i = 0; i < 4; i++) bloco(0.55, 0.1, 0.9, i % 2 ? 0xd62839 : 0xfff5e0, JX - 0.825 + 0.55 * i, 3.0, s * 1.55);
+    placa(3, 0.7, JX, 3.95, s * 1.83, s > 0 ? 0 : Math.PI, (x, w, h) => { x.fillStyle = "#18222d"; x.fillRect(0, 0, w, h); texto(x, "RETIRADA", 90, "#f4c430", w / 2, h / 2); });
+  });
+
+  cil(0.3, 0.3, 6, 0x4a525b, 24, 3, 7); bloco(4.4, 2.4, 0.4, 0xd62839, 24, 6.4, 7);
+  placa(4, 2, 24, 6.4, 7.22, 0, (x, w, h) => { x.fillStyle = "#f4c430"; x.fillRect(0, 0, w, h); texto(x, "DRIVE", 110, "#d62839", w / 2, h * 0.3); texto(x, "THRU", 110, "#d62839", w / 2, h * 0.72); });
+  [[-30, -4.5, "ENTRADA", "#1f9d55"], [24, -4.5, "SAÍDA", "#2a7de1"]].forEach(a => {
+    bloco(0.2, 2.8, 0.2, 0x4a525b, a[0], 1.4, a[1]);
+    placa(3.4, 1.1, a[0], 2.9, a[1] + 0.12, 0, (x, w, h) => { x.fillStyle = a[3]; x.fillRect(0, 0, w, h); texto(x, a[2], 80, "#fff", w / 2, h / 2); });
+  });
+  [[-40, -5.5], [-26, -5.5], [-14, -5.5], [16, -5.5], [30, -5.5], [-40, 8], [-20, 8], [14, 8]].forEach(a => {
+    cil(0.12, 0.16, 6, 0x38414a, a[0], 3, a[1]); bloco(1.6, 0.1, 0.1, 0x38414a, a[0], 6, a[1]);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+    b.position.set(a[0] + 0.7, 5.85, a[1]); cena3.add(b);
+  });
+  [[-10.5, 0xe63946], [-4.5, 0x2a9df4], [1.5, 0xe9ecef], [7.5, 0x3bb273], [19.5, 0xf4c430]].forEach((a, i) => {
+    const m = modeloCarro(a[1], i % 3); m.position.set(a[0], 0, 9.8); m.rotation.y = Math.PI / 2; cena3.add(m);
+  });
+}
+
+/* Para onde cada carro deve ir, como lista de pontos [x, z] */
+function destino(c) {
+  const z = JZ[c.j ? 1 : 0];
+  switch (c.loc) {
+    case "chegando": return [[ENTRADA_X, 0]];
+    case "fila": return [[FILA_X(S.ordem.indexOf(c)), 0]];
+    case "mao": return [[FILA_X(0), 0]];
+    case "janela": return [[-5.5, 0], [-3.2, z], [JX, z]];
+    case "saiu": return [[7, z], [12.5, 0], [60, 0]];
+    case "retirado": return [[-7.5, 4], [-3, 6], [15, 6], [20, 0], [60, 0]];
+    default: return [[ENTRADA_X + 2, 3], [ENTRADA_X - 4, 6], [-60, 6]];
+  }
+}
+
+function limparCarros() { elems.forEach(g => g.parent && g.parent.remove(g)); elems.clear(); }
+
+function cena() {
+  if (!TEM3D) return;
+  for (const c of S.cars) {
+    if (c.rem) continue;
+    if (!elems.get(c.id)) { const g = criarCarro(c); cena3.add(g); elems.set(c.id, g); }
+    const d = destino(c), k = JSON.stringify(d);
+    if (k !== c.dest) { c.dest = k; c.path = d.map(p => p.slice()); c.seg = null; }
+  }
+  cones.visible = NJ < 2;
+  for (let i = 0; i < 2; i++) {
+    const w = S.jan[i];
+    let txt, pct = 0;
+    if (i >= NJ) txt = `Janela ${i + 1} · fechada`;
+    else if (!w.o) txt = `Janela ${i + 1} · livre`;
+    else if (w.pend || !w.c) txt = `Janela ${i + 1} · ocupada`;
+    else { txt = `Janela ${i + 1} · carro ${w.c.id} · faltam ${w.r}`; pct = (w.c.dur - w.r) / w.c.dur; }
+    pintarRotulo(rotulos[i], txt, pct, i >= NJ ? "#6d7d8d" : "#d62839");
+  }
+}
+
+/* A cada quadro: cada carro anda em velocidade constante pelos seus pontos, virando para onde se move */
+function quadro(ts) {
+  const dt = Math.min(0.05, (ts - ult) / 1000); ult = ts;
+  if (S && TEM3D) for (const c of S.cars) {
+    const g = elems.get(c.id);
+    if (!g) continue;
+    if (!c.seg && c.path.length) {
+      const [x1, z1] = c.path.shift();
+      c.seg = { x0: c.x, z0: c.z, x1, z1, t: 0, dur: Math.max(0.05, Math.hypot(x1 - c.x, z1 - c.z) / VEL) };
+    }
+    let dx = 0, dz = 0;
+    if (c.seg) {
+      const s = c.seg; s.t += dt;
+      const k = Math.min(1, s.t / s.dur);
+      const nx = s.x0 + (s.x1 - s.x0) * k, nz = s.z0 + (s.z1 - s.z0) * k;
+      dx = nx - c.x; dz = nz - c.z; c.x = nx; c.z = nz;
+      if (k >= 1) c.seg = null;
+    }
+    const d = Math.hypot(dx, dz);
+    if (d > 1e-4) {
+      const alvoH = Math.atan2(-dz, dx);
+      c.h += (((alvoH - c.h + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) * Math.min(1, dt * 8);
+      g.userData.rodas.forEach(r => { r.rotation.z -= d / 0.38; });
+    }
+    g.userData.freio.emissive.setHex(d > 1e-4 ? 0x2a0808 : 0xff2a1a);
+    g.position.set(c.x, 0, c.z); g.rotation.y = c.h;
+    if ((c.loc === "saiu" || c.loc === "embora" || c.loc === "retirado") && !c.seg && !c.path.length) { cena3.remove(g); elems.delete(c.id); c.rem = true; }
+  }
+  if (rend) {
+    const caixa = rend.domElement.parentNode, w = caixa.clientWidth, h = caixa.clientHeight;
+    if (w && w !== larg) { larg = w; rend.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    const [tx, ty, tz] = orbita.alvo, ce = Math.cos(orbita.el);
+    cam.position.set(tx + orbita.d * ce * Math.sin(orbita.az), ty + orbita.d * Math.sin(orbita.el), tz + orbita.d * ce * Math.cos(orbita.az));
+    cam.lookAt(tx, ty, tz);
+    rend.render(cena3, cam);
+  }
+  requestAnimationFrame(quadro);
+}
+
+
+/* ---- Ligação com o C (WebAssembly) ---- */
+let X = null;                       // funções exportadas pelo .wasm
+const dec = new TextDecoder();
+
+const EXPL = {
+  sim_iniciar: "sim_iniciar zera as estatísticas, a fila e as janelas.",
+  fila_iniciar: "fila_iniciar zera quantidade: a fila fica vazia.",
+  sim_chegada: "sim_chegada tenta colocar o carro no fim da fila.",
+  fila_enfileirar: "fila_enfileirar guarda o carro em dados[quantidade], se houver espaço.",
+  fila_cheia: "fila_cheia confere se quantidade == MAX.",
+  sim_passo: "sim_passo avança um instante: termina atendimentos, começa novos e passa o tempo.",
+  fila_vazia: "fila_vazia: há alguém esperando na fila? (quantidade == 0)",
+  fila_desenfileirar: "fila_desenfileirar tira o primeiro carro (dados[0]) e os outros avançam uma posição.",
+  fila_tamanho: "fila_tamanho devolve quantidade.",
+  sim_atendidos: "sim_atendidos devolve quantos carros já começaram a ser atendidos.",
+  sim_soma_espera: "sim_soma_espera devolve a soma das esperas de todos os carros."
+};
+/* Explicação de cada linha: [função, padrão da linha, texto]. A primeira que casar vale. */
+const DICA = [
+  ["sim_iniciar", /num_janelas = n/, "Guarda quantas janelas estão em uso."],
+  ["sim_iniciar", /soma_espera = 0|atendidos = 0/, "Zera as estatísticas."],
+  ["sim_iniciar", /fila_iniciar/, "Esvazia a fila chamando fila_iniciar."],
+  ["sim_iniciar", /^for/, "Percorre as duas janelas."],
+  ["sim_iniciar", /ocupada = 0|tempo_restante = 0/, "Deixa a janela livre e sem tempo de atendimento."],
+  ["fila_iniciar", /quantidade = 0/, "Zera quantidade: a fila fica vazia."],
+  ["sim_chegada", /^if/, "Tenta colocar o carro no fim da fila chamando fila_enfileirar."],
+  ["sim_chegada", /printf/, "A fila estava cheia (retorno 0): o carro vai embora."],
+  ["fila_enfileirar", /^if/, "Há espaço? A fila está cheia quando quantidade == MAX."],
+  ["fila_enfileirar", /return 0/, "Cheia: devolve 0 e nada é guardado."],
+  ["fila_enfileirar", /dados\[quantidade\] = c/, "Guarda o carro na primeira posição livre: dados[quantidade]."],
+  ["fila_enfileirar", /quantidade\+\+/, "Agora há um carro a mais na fila: ele entra no fim."],
+  ["fila_enfileirar", /return 1/, "Devolve 1: o carro entrou."],
+  ["fila_desenfileirar", /dados\[0\]/, "O primeiro da fila está sempre em dados[0]. Guardamos uma cópia para devolver."],
+  ["fila_desenfileirar", /^for/, "Repete enquanto ainda houver carros atrás do primeiro (i < quantidade)."],
+  ["fila_desenfileirar", /dados\[i - 1\]/, "Cada carro anda uma posição para a frente, fechando o buraco."],
+  ["fila_desenfileirar", /quantidade--/, "Um carro a menos: o primeiro sai da fila e os outros avançam. O último valor do vetor sobra, mas não conta mais."],
+  ["fila_desenfileirar", /return c/, "Devolve o carro que estava na frente (FIFO)."],
+  ["sim_passo", /^for/, "Percorre as janelas em uso, a Janela 1 primeiro."],
+  ["sim_passo", /ocupada && .*== 0/, "A janela terminou? (ocupada e tempo_restante == 0)"],
+  ["sim_passo", /ocupada = 0/, "Terminou: a janela fica livre e o carro vai embora."],
+  ["sim_passo", /!janelas\[j\]\.ocupada/, "Janela livre e alguém na fila? Então ela chama o próximo."],
+  ["sim_passo", /fila_desenfileirar/, "fila_desenfileirar devolve o primeiro da fila."],
+  ["sim_passo", /hora_inicio/, "Registra o instante em que o atendimento começa."],
+  ["sim_passo", /espera = /, "Espera = instante atual - instante em que o carro chegou."],
+  ["sim_passo", /ocupada = 1/, "A janela já está marcada como ocupada, mas ainda não recebeu o carro."],
+  ["sim_passo", /\.carro = c/, "Agora o carro é copiado para a janela e vai até ela."],
+  ["sim_passo", /tempo_restante = /, "O contador da janela recebe a duração do atendimento."],
+  ["sim_passo", /soma_espera \+=/, "Soma a espera deste carro à de todos os veículos."],
+  ["sim_passo", /atendidos\+\+/, "Mais um carro atendido."],
+  ["sim_passo", /if \(janelas\[j\]\.ocupada\)/, "A janela está ocupada? Então o tempo dela passa."],
+  ["sim_passo", /tempo_restante--/, "O tempo passa: falta uma unidade a menos de atendimento."]
+];
+function dica(fn, txt) {
+  const d = DICA.find(x => x[0] === fn && x[1].test(txt));
+  return d ? d[2] : "Executando: " + txt;
+}
+
+function lerLog() {
+  return dec.decode(new Uint8Array(X.memory.buffer, X.api_log_ptr(), X.api_log_len()));
+}
+function lerEventos(log) {          // eventos do C: entrou/saiu de função, linha executada, printf
+  const n = X.api_ev_n(), a = new Int32Array(X.memory.buffer, X.api_ev_ptr(), n * 3), out = [];
+  for (let i = 0; i < n; i++) {
+    const t = a[3 * i], x = a[3 * i + 1], y = a[3 * i + 2];
+    if (t === 3) out.push({ t, txt: log.substr(x, y) });
+    else if (t === 4) out.push({ t, arq: ARQS[x], lin: y });
+    else out.push({ t, nome: NOMES[x] });
+  }
+  return out;
+}
+
+/* ---- Código C na tela, com cores ---- */
+function colorir(s) {
+  const re = /(\/\/.*|\/\*.*?\*\/)|("(?:[^"\\]|\\.)*")|(#\s*\w+)|\b(void|int|static|return|if|else|for|while|typedef|struct|char|const)\b|\b(\d+)\b|\b([A-Za-z_]\w*)(?=\s*\()/g;
+  const cls = ["", "c", "s", "p", "k", "n", "f"];
+  let out = "", last = 0, m;
+  while ((m = re.exec(s))) {
+    let k = 1; while (!m[k]) k++;
+    out += esc(s.slice(last, m.index)) + `<span class="t-${cls[k]}">${esc(m[0])}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(s.slice(last));
+}
+const idArq = n => n.replace(/\W/g, "_");
+const linhaEl = (arq, i) => document.getElementById(`L-${idArq(arq)}-${i}`);
+const LINHAS = {};
+Object.keys(FONTES).forEach(n => { LINHAS[n] = FONTES[n].split("\n"); });
+$("codigo").innerHTML = Object.keys(FONTES).map(nome =>
+  `<div class="fn"><div class="arq">${nome}</div>${LINHAS[nome].map((s, i) =>
+    `<div class="l" id="L-${idArq(nome)}-${i}">${colorir(s) || " "}</div>`).join("")}</div>`).join("");
+
+/* Destaca no código: a linha que está executando (laranja), a função dela (fundo claro),
+   as linhas que fizeram uma chamada e esperam a volta (vermelho) e as funções que esperam (vermelho suave) */
+function destacar() {
+  document.querySelectorAll(".fa,.fp,.ativa,.chamada").forEach(e => e.classList.remove("fa", "fp", "ativa", "chamada"));
+  if (!rep || !rep.frames.length) return;
+  const fr = rep.frames;
+  fr.forEach((f, k) => {
+    const def = FUNCS[f.nome], topo = k === fr.length - 1;
+    for (let i = def.ini; i <= def.fim; i++) linhaEl(def.arq, i).classList.add(topo ? "fa" : "fp");
+    linhaEl(f.arq, f.linha).classList.add(topo ? "ativa" : "chamada");
+  });
+  const t = fr[fr.length - 1], el = linhaEl(t.arq, t.linha), box = $("codigo");
+  box.scrollTop = el.offsetTop - box.clientHeight / 3;
+}
+
+/* ---- Estado da página ----
+   Os arrays do C (fila e janelas) são static e ficam escondidos dentro de fila.c e simulacao.c.
+   Por isso a página acompanha quem está na fila e em cada janela a partir do que o C devolve:
+   o retorno das funções e as mensagens do printf ("comecou" / "terminou" / "fila cheia").
+   Atendidos e soma_espera são conferidos com sim_atendidos() e sim_soma_espera() no fim de cada chamada. */
+let NJ = 1, S, aviso = "", ultimo = "", modo = "auto", rep = null, timer = null;
+const elems = new Map();
+
+function novoEstado() {
+  S = { t: 0, dados: Array(MAX).fill(null), q: 0, soma: 0, aten: 0, prox: 1,
+        cars: [], ordem: [], byId: new Map(),
+        jan: [{ o: 0, c: null, r: 0, pend: false }, { o: 0, c: null, r: 0, pend: false }] };
+}
+
+function atualizar(final) {         // recalcula onde cada carro está
+  S.q = S.ordem.length;
+  S.dados = Array(MAX).fill(null);
+  S.ordem.forEach((c, i) => { S.dados[i] = c; });
+  for (const c of S.cars) {
+    if (c.rem) continue;
+    const j = S.jan.findIndex(w => w.o && w.c === c);
+    if (j >= 0) { c.loc = "janela"; c.j = j; }
+    else if (S.ordem.includes(c)) c.loc = "fila";
+    else if (c.loc === "janela") c.loc = "saiu";   // estava na janela e o C liberou
+  }
+  if (final) {                      // fim da chamada: o C é a fonte da verdade
+    if (S.aten !== X.sim_atendidos() || S.soma !== X.sim_soma_espera()) console.warn("Estatísticas da página diferem do C");
+    S.aten = X.sim_atendidos();
+    S.soma = X.sim_soma_espera();
+    if (S.q !== X.fila_tamanho()) console.warn("A fila da página difere de fila_tamanho() do C");
+  }
+}
+
+/* ---- Reprodução: o C roda inteiro de uma vez; aqui mostramos, linha por linha, o que ele fez ---- */
+function acao(ctx, rotulo, chamar, extra) {
+  concluir();
+  X.api_log_limpar(); X.api_ev_limpar();
+  const res = chamar();                                   // o C executa agora
+  const log = lerLog(), ev = lerEventos(log);
+  const div = document.createElement("div"), cmd = document.createElement("span");
+  cmd.className = "cmd"; cmd.textContent = "> " + rotulo;
+  div.appendChild(cmd); $("log").appendChild(div); $("log").scrollTop = $("log").scrollHeight;
+  rep = Object.assign({ ctx, ev, i: 0, res, frames: [], div, cap: "", jdec: 0 }, extra);
+  if (!ev.length) { fim(); return; }
+  if (modo === "auto") timer = setInterval(proximo, +$("vel").value);
+  desenhar();
+}
+
+function aplicar(e) {
+  const r = rep, topo = () => r.frames[r.frames.length - 1];
+  if (e.t === 1) {                                        // entrou numa função
+    const f = FUNCS[e.nome];
+    r.frames.push({ nome: e.nome, arq: f.arq, linha: f.ini });
+    r.cap = EXPL[e.nome] || `Chamando ${e.nome}.`;
+  } else if (e.t === 2) {                                 // saiu da função
+    if (e.nome === "fila_enfileirar" && r.res && r.car) S.ordem.push(r.car);
+    if (e.nome === "fila_desenfileirar") {
+      const c = S.ordem.shift();
+      if (c) c.loc = r.ctx === "retirar" ? "retirado" : "mao";
+    }
+    r.frames.pop();
+  } else if (e.t === 4) {                                 // vai executar uma linha
+    const f = topo(), txt = LINHAS[e.arq][e.lin].trim();
+    f.linha = e.lin;
+    if (/tempo_restante--/.test(txt)) {                   // cada volta desconta 1 da próxima janela ocupada
+      for (let j = r.jdec; j < NJ; j++) if (S.jan[j].o) { S.jan[j].r--; r.jdec = j + 1; break; }
+    }
+    r.cap = dica(f.nome, txt);
+  } else {                                                // printf
+    let m;
+    r.div.appendChild(document.createTextNode("\n" + e.txt.replace(/\n$/, "")));
+    $("log").scrollTop = $("log").scrollHeight;
+    if ((m = e.txt.match(/fila cheia: o carro (\d+)/))) {
+      S.byId.get(+m[1]).loc = "embora";
+      r.cap = `printf: a fila está cheia (MAX = ${MAX}), então o carro ${m[1]} vai embora.`;
+    } else if ((m = e.txt.match(/Janela (\d+) terminou o carro (\d+)/))) {
+      S.jan[+m[1] - 1] = { o: 0, c: null, r: 0, pend: false };
+      r.cap = `printf: a Janela ${m[1]} terminou o carro ${m[2]} e ficou livre.`;
+    } else if ((m = e.txt.match(/Janela (\d+) comecou o carro (\d+) \(espera (\d+)\)/))) {
+      const c = S.byId.get(+m[2]);
+      S.jan[+m[1] - 1] = { o: 1, c, r: c.dur, pend: false };
+      S.aten++; S.soma += +m[3];
+      r.cap = `printf: a Janela ${m[1]} começa o carro ${m[2]} (esperou ${m[3]}). atendidos e soma_espera aumentam.`;
+    }
+  }
+  atualizar(false);
+}
+
+/* Um passo = as saídas de função pendentes, depois UMA linha (ou entrada em função) e o printf dessa linha */
+function proximo() {
+  if (!rep) return;
+  const ev = rep.ev;
+  while (rep.i < ev.length && ev[rep.i].t === 2) aplicar(ev[rep.i++]);
+  if (rep.i < ev.length) {
+    aplicar(ev[rep.i++]);
+    while (rep.i < ev.length && ev[rep.i].t === 3) aplicar(ev[rep.i++]);
+  }
+  if (rep.i >= ev.length) fim(); else desenhar();
+}
+function concluir() { while (rep) proximo(); }
+function fim() {
+  clearInterval(timer); timer = null;
+  const r = rep; rep = null;
+  if (r.ctx === "passo") S.t++;
+  atualizar(true);
+  ultimo = r.ctx === "chegada" ? (r.res ? `Carro ${r.car.id} entrou na fila.` : `Fila cheia (MAX = ${MAX}): o carro ${r.car.id} foi embora.`)
+         : r.ctx === "passo" ? `Instante ${S.t - 1} processado.`
+         : r.ctx === "retirar" ? `Carro ${r.res} foi retirado do início da fila; os outros avançaram.`
+         : `Simulação iniciada com ${NJ} janela${NJ > 1 ? "s" : ""}.`;
+  desenhar();
+}
+
+/* ---- Botões ---- */
+function reiniciar() {
+  concluir();
+  aviso = ""; ultimo = "";
+  limparCarros();
+  novoEstado();
+  $("log").textContent = "";
+  acao("iniciar", `sim_iniciar(${NJ})`, () => X.api_iniciar(NJ));
+  concluir();                       // reiniciar não precisa ser reproduzido linha por linha
+}
+function chegou() {
+  concluir();
+  const dur = +$("dur").value;
+  const c = { id: S.prox++, cheg: S.t, dur, ini: -1, loc: "chegando", j: 0, x: -50, z: 0, h: 0, path: [], seg: null, dest: "", rem: false };
+  S.cars.push(c); S.byId.set(c.id, c);
+  aviso = "";
+  acao("chegada", `sim_chegada(carro ${c.id}, tempo_atendimento ${dur})`, () => X.api_chegada(c.id, S.t, dur), { car: c });
+}
+function avancar() {
+  concluir();
+  aviso = "";
+  acao("passo", `sim_passo(${S.t})`, () => X.api_passo(S.t));
+}
+function retirar() {
+  concluir();
+  if (S.ordem.length === 0) {
+    aviso = "Fila vazia: em C, chame fila_vazia() antes de fila_desenfileirar(). Sem essa checagem, quantidade ficaria -1.";
+    desenhar(); return;
+  }
+  aviso = "";
+  acao("retirar", "fila_desenfileirar()", () => X.api_desenfileirar());
+}
+function setJanelas(n) {
+  NJ = n;
+  $("b1").classList.toggle("on", n === 1);
+  $("b2").classList.toggle("on", n === 2);
+  reiniciar();
+}
+function setModo(m) {
+  modo = m;
+  $("mAuto").classList.toggle("on", m === "auto");
+  $("mMan").classList.toggle("on", m === "man");
+  clearInterval(timer); timer = null;
+  if (m === "auto" && rep) timer = setInterval(proximo, +$("vel").value);
+  desenhar();
+}
+
+function desenhar() {
+  $("t").textContent = S.t;
+  cena();
+  $("cAten").textContent = S.aten;
+  $("cSoma").textContent = S.soma;
+  $("cMedia").textContent = S.aten ? (S.soma / S.aten).toFixed(2) : "–";
+  $("q").textContent = S.q;
+  $("vetor").innerHTML = S.dados.map((c, i) => {
+    if (!c) return `<div class="cel"><small>[${i}]</small>–</div>`;
+    return `<div class="cel usada"><small>[${i}]</small>${c.id}</div>`;
+  }).join("");
+  const p = ["main"].concat(rep ? rep.frames.map(f => f.nome) : []);
+  $("pilha").innerHTML = p.map((n, i) => `<span class="chip${i === p.length - 1 ? " ativo" : ""}">${n}${i ? "()" : ""}</span>`).join('<span class="seta">›</span>');
+  $("prox").disabled = !rep;
+  $("cap").textContent = (rep && rep.cap) || aviso || ultimo || 'Clique em "Chegou um carro", "Avançar o tempo" ou "Desenfileirar" para chamar o código C.';
+  destacar();
+}
+
+$("b1").onclick = () => setJanelas(1);
+$("b2").onclick = () => setJanelas(2);
+$("chegou").onclick = chegou;
+$("avancar").onclick = avancar;
+$("desenf").onclick = retirar;
+$("reiniciar").onclick = reiniciar;
+$("mAuto").onclick = () => setModo("auto");
+$("mMan").onclick = () => setModo("man");
+$("prox").onclick = proximo;
+$("vel").onchange = () => { if (modo === "auto" && rep) { clearInterval(timer); timer = setInterval(proximo, +$("vel").value); } };
+const BOTOES = ["chegou", "avancar", "desenf", "reiniciar", "b1", "b2", "mAuto", "mMan", "prox"];
+BOTOES.forEach(i => { $(i).disabled = true; });
+
+/* Carrega o WebAssembly (embutido na própria página em base64) e liga tudo */
+(async () => {
+  const bin = Uint8Array.from(atob(WASM_B64), ch => ch.charCodeAt(0));
+  const { instance } = await WebAssembly.instantiate(bin, {});
+  X = instance.exports;
+  montar3D();
+  BOTOES.forEach(i => { $(i).disabled = false; });
+  reiniciar();
+  requestAnimationFrame(quadro);
+})().catch(e => { $("cap").textContent = "Erro ao carregar o WebAssembly: " + e.message; });
+
+</script>
+</body>
+</html>
